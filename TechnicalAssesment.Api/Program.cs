@@ -1,3 +1,12 @@
+using Microsoft.EntityFrameworkCore;
+using TechnicalAssesment.Api.Data;
+using TechnicalAssesment.Api.Settings;
+using FluentValidation;
+using TechnicalAssesment.Api.Validators;
+using TechnicalAssesment.Api.Interfaces;
+using TechnicalAssesment.Api.Services;
+using TechnicalAssesment.Api.Exceptions;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -7,6 +16,19 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+builder.Services.AddDbContext<AppDbContext>(options =>
+options.UseInMemoryDatabase("AssessmentDb"));
+
+builder.Services.Configure<ValidationSettings>(
+    builder.Configuration.GetSection("ValidationSettings"));
+
+builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
+
+builder.Services.AddScoped<IAuthService, AuthService>();
+
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -15,6 +37,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+app.UseExceptionHandler();
 
 app.UseHttpsRedirection();
 
