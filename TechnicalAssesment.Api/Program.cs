@@ -130,19 +130,6 @@ builder.Services
 builder.Services.Configure<JsonPlaceholderSettings>(
     builder.Configuration.GetSection("JsonPlaceholderSettings"));
 
-builder.Services.AddHttpClient<IPostService, PostService>(
-    (serviceProvider, client) =>
-    {
-        var settings = serviceProvider
-            .GetRequiredService<IOptions<JsonPlaceholderSettings>>()
-            .Value;
-
-        client.BaseAddress = new Uri(settings.BaseUrl);
-        client.Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds);
-    });
-
-builder.Services.Configure<JsonPlaceholderSettings>(
-    builder.Configuration.GetSection("JsonPlaceholderSettings"));
 
 builder.Services.AddHttpClient<IPostService, PostService>(
     (serviceProvider, client) =>
