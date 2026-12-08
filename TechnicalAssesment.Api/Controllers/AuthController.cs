@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using TechnicalAssesment.Api.DTOs;
 using TechnicalAssesment.Api.Interfaces;
 
@@ -15,6 +16,7 @@ namespace TechnicalAssesment.Api.Controllers
             _authService = authService;
         }
 
+        [AllowAnonymous]
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterRequest request)
         {
@@ -22,5 +24,14 @@ namespace TechnicalAssesment.Api.Controllers
 
             return StatusCode(201, response);
         }
+
+        [AllowAnonymous]
+        [HttpPost("login")]
+        public async Task<IActionResult> Login([FromBody] LoginRequest request)
+        {
+            var token = await _authService.LoginAsync(request);
+            return Ok(new { accessToken = token });
+        }
+
     }
 }

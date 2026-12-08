@@ -12,11 +12,13 @@ namespace TechnicalAssesment.Api.Services
     {
         private readonly AppDbContext _context;
         private readonly IValidator<RegisterRequest> _validator;
+        private readonly IJwtService _jwtService;
 
-        public AuthService(AppDbContext context, IValidator<RegisterRequest> validator)
+        public AuthService(AppDbContext context, IValidator<RegisterRequest> validator, IJwtService jwtService)
         {
             _context = context;
             _validator = validator;
+            _jwtService = jwtService;
         }
 
         public async Task<RegisterResponse> RegisterAsync(RegisterRequest request)
@@ -44,7 +46,10 @@ namespace TechnicalAssesment.Api.Services
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password)
             };
 
+            var userToken = _jwtService.GenerateToken(user);
+
             _context.Users.Add(user);
+            _context.UserTokens.Add(userToken);
 
             await _context.SaveChangesAsync();
 
@@ -53,13 +58,42 @@ namespace TechnicalAssesment.Api.Services
                 Id = user.Id,
                 Name = user.Name,
                 Email = user.Email,
-                AccessToken = "dummy-token" // Replace with actual token generation logic
+                AccessToken = userToken.Token
             };
         }
 
-        public Task<string> LoginAsync(LoginRequest request)
+        public async Task<string> LoginAsync(LoginRequest request)
         {
-            throw new NotImplementedException();
+            if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
+            {
+                throw new UnauthorizedAccessException("Invalid credentials.");
+            }
+
+            var email = request.Email.Trim().ToLowerInvariant();
+
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
+
+            if (user == null) {
+                throw new UnauthorizedAccessException("Invalid credentials.");
+            }
+
+            bool isValid = BCrypt.Net.BCrypt.Verify(
+                request.Password,
+                user.PasswordHash
+            );
+
+            if (!isValid) {
+                throw new UnauthorizedAccessException("Invalid credentials.");
+            }
+
+            var userToken = _jwtService.GenerateToken(user);
+
+            _context.UserTokens.Add(userToken);
+
+            await _context.SaveChangesAsync();
+
+            return userToken.Token;
+
         }
 
     }
